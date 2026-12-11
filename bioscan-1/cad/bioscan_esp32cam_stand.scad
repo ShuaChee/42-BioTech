@@ -1,5 +1,5 @@
 // =====================================================================
-// 42 BioTech — BioScan-1 / single-dish rig  v10
+// 42 BioTech — BioScan-1 / single-dish rig  v11
 // Backlight box + column + ESP32-CAM slider + DHT11 holder + cable parts
 // Parametric, OpenSCAD.
 //
@@ -12,6 +12,8 @@
 // part = "camtest"   cradle only: quick fit test for the board and lens seat
 // part = "dht"       DHT11 module holder on a collar
 // part = "clip"      cable ring for the column groove (print 2-3)
+// part = "powerbox"  enclosure for BEC + MOSFET module, sits on the box shelf
+// part = "powerlid"  its lid (friction fit, vent slots)
 // part = "all"       assembly preview (not for printing)
 //
 //   openscad -D 'part="box"' -o box.stl bioscan_esp32cam_stand.scad
@@ -372,6 +374,108 @@ module clip() {
 }
 
 // ================= assembly preview =================
+// ================= power box (BEC + MOSFET module) =================
+// Sits on the electronics shelf of the box, between the two gussets, and its
+// outer part rests on the table (a 3 mm foot = shelf thickness).
+// Local frame: X along the box wall (= along the shelf), Y = away from the box wall,
+// y = 0 is the face touching the box wall. Boards lie flat, long side along Y.
+// Fixing: 2 zip ties through the floor and the shelf slots (they lie in floor channels
+// under the boards); boards held by low pocket rails + a drop of hot glue or tape.
+// Openings: 12 V DC panel jack in the far end wall; LED wire and camera cable in the x = 0 wall
+// (in the assembly the box is turned 180 deg, so that wall faces the column and the box cable hole).
+pb_bec         = [35, 24, 6];   // Matek BEC12S-PRO  L x W x H (measured)
+pb_mos         = [34, 16, 14];  // AOD4184 module, H incl. blue terminal (measured)
+pb_gap         = 1.2;           // clearance around each board in its pocket
+pb_rail_h      = 2.5;           // pocket rail height
+pb_wall        = 2.4;
+pb_floor       = 2.4;
+pb_jack_hole   = 11.4;          // DC jack thread 11 mm (measured)
+pb_jack_wall   = 3;             // end wall thickness at the jack (thread 10 mm: wall + washer + nut)
+pb_jack_in     = 17;            // jack body + solder tabs inside (25 total - ~8 in the wall/nut)
+pb_inner_h     = 20;            // MOSFET 14 + room for wires above the terminal
+pb_led_hole    = 6;             // backlight wire (straight into the box cable hole)
+pb_cam_hole    = 5;             // camera cable (3 wires, ~40 cm)
+pb_shelf_gap   = 54;            // free length between the shelf gussets (shelf_l - 2*3)
+pb_fin_depth   = 12;            // gusset depth from the box wall
+pb_lid_t       = 2;
+pb_lip         = 1.6;           // lid lip inside the walls
+pb_lip_h       = 3;
+pb_fit         = 0.3;
+
+pb_rail  = 1.2;                                                    // pocket rail / divider thickness
+pb_in_x  = pb_bec[1] + pb_mos[1] + 4*pb_gap + pb_rail;            // two pockets side by side
+pb_out_x = pb_in_x + 2*pb_wall;
+pb_in_y  = max(pb_bec[0], pb_mos[0]) + 2*pb_gap + pb_jack_in + 4;
+pb_out_y = pb_in_y + pb_wall + pb_jack_wall;
+pb_out_h = pb_floor + pb_inner_h;
+assert(pb_out_x <= pb_shelf_gap - 1, "power box wider than the space between the shelf gussets");
+
+module pb_label(t, size = 4) {
+    linear_extrude(0.6) text(t, size = size, font = "Liberation Sans:style=Bold",
+                             halign = "center", valign = "center");
+}
+
+module powerbox() {
+    bec_x = pb_wall + pb_gap;                               // BEC board start (x)
+    mos_x = pb_wall + pb_bec[1] + 2*pb_gap + pb_rail + pb_gap;   // MOSFET board start (x)
+    difference() {
+        union() {
+            cube([pb_out_x, pb_out_y, pb_out_h]);
+            // foot under the part that hangs over the shelf edge (shelf_d) -> stands on the table
+            translate([0, shelf_d + 1, -shelf_t]) cube([pb_out_x, pb_out_y - shelf_d - 1, shelf_t + 0.01]);
+        }
+        // cavity
+        translate([pb_wall, pb_wall, pb_floor]) cube([pb_in_x, pb_in_y, pb_out_h]);
+        // zip-tie slots, matching the shelf slots (shelf x = 10 / 50, y = 6 / shelf_d - 6)
+        for (x = [10, shelf_l - 10] , y = [6, shelf_d - 6])
+            translate([x - (shelf_l - pb_out_x)/2 - 2, y - 1, -1]) cube([4, 2, pb_floor + 2]);
+        // channels for the zip ties on the floor (ties lie flush under the boards)
+        for (x = [10, shelf_l - 10])
+            translate([x - (shelf_l - pb_out_x)/2 - 2.5, 4, pb_floor - 1.2]) cube([5, shelf_d - 8 + 2, 2]);
+        // 12 V jack: far end wall, centred over the BEC side, low
+        translate([bec_x + pb_bec[1]/2, pb_out_y - pb_jack_wall - 1, pb_floor + 9])
+            rotate([-90, 0, 0]) cylinder(d = pb_jack_hole, h = pb_jack_wall + 2);
+        // LED wire: x = 0 wall, past the gusset, low
+        translate([-1, pb_fin_depth + 6, pb_floor + 5])
+            rotate([0, 90, 0]) cylinder(d = pb_led_hole, h = pb_wall + 2);
+        // camera cable: x = 0 wall, further out, higher
+        translate([-1, pb_fin_depth + 24, pb_floor + 12])
+            rotate([0, 90, 0]) cylinder(d = pb_cam_hole, h = pb_wall + 2);
+        // engraved labels on the outside
+        translate([bec_x + pb_bec[1]/2, pb_out_y - 0.5, pb_floor + 17]) rotate([0, 0, 180]) rotate([90, 0, 0])
+            pb_label("12V IN", 3.5);
+        translate([0.5, pb_fin_depth + 6, pb_floor + 13]) rotate([90, 0, -90]) pb_label("LED", 3.5);
+        translate([0.5, pb_fin_depth + 24, pb_floor + 4]) rotate([90, 0, -90]) pb_label("CAM", 3.5);
+    }
+    // pocket rails: divider between the boards + end stops (short pieces: wires pass between)
+    div_x = pb_wall + pb_bec[1] + 2*pb_gap;
+    for (y = [pb_wall + 2, pb_wall + pb_bec[0] + 2*pb_gap - 8])
+        translate([div_x, y, pb_floor - 0.01]) cube([pb_rail, 6, pb_rail_h]);
+    for (b = [[pb_wall, pb_bec], [div_x + pb_rail, pb_mos]])
+        for (x = [b[0] + 2, b[0] + b[1][1] + 2*pb_gap - 8])
+            translate([x, pb_wall + b[1][0] + 2*pb_gap, pb_floor - 0.01]) cube([6, pb_rail, pb_rail_h]);
+    // anchor post for a small zip tie around the camera cable (strain relief)
+    translate([pb_wall + 2, pb_fin_depth + 24 - 2, pb_floor - 0.01])
+        difference() { cube([5, 4, 9]); translate([-1, 1, 5]) cube([7, 2, 2]); }
+}
+
+// Lid: plate + lip that drops inside the walls (friction fit), vent slots over the boards.
+module powerlid() {
+    difference() {
+        union() {
+            cube([pb_out_x, pb_out_y, pb_lid_t]);
+            translate([pb_wall + pb_fit, pb_wall + pb_fit, pb_lid_t - 0.01])
+                difference() {
+                    cube([pb_in_x - 2*pb_fit, pb_in_y - 2*pb_fit, pb_lip_h]);
+                    translate([pb_lip, pb_lip, -1])
+                        cube([pb_in_x - 2*pb_fit - 2*pb_lip, pb_in_y - 2*pb_fit - 2*pb_lip, pb_lip_h + 2]);
+                }
+        }
+        for (i = [0 : 4])
+            translate([pb_wall + 4, pb_wall + 6 + i*6, -1]) cube([pb_in_x - 8, 2, pb_lid_t + 2]);
+    }
+}
+
 module assembly(cam_above_dish = 130) {
     color("DimGray") box();
     color("SlateGray") translate([0, 0, lid_z]) lid();
@@ -381,6 +485,8 @@ module assembly(cam_above_dish = 130) {
     color("Orange")  translate([col_x, 0, dish_z + dish_h + cam_above_dish]) slider();
     color("SeaGreen") translate([col_x, 0, lid_top + 6]) dht_holder();
     color("Gold") translate([col_x, 0, lid_top + 70]) clip();
+    // power box on the shelf (local y = 0 at the box wall, facing -Y)
+    color("SteelBlue") translate([pb_out_x/2, -box_o/2, shelf_t]) rotate([0, 0, 180]) powerbox();
 }
 
 if (part == "box")      box();
@@ -398,4 +504,6 @@ if (part == "camtest")
 if (part == "dht")      dht_holder();
 if (part == "clip")     clip();
 if (part == "antenna")  antenna_mount();
+if (part == "powerbox") powerbox();                      // print as is, open side up
+if (part == "powerlid") powerlid();                      // print flat plate down
 if (part == "all")      assembly();

@@ -86,7 +86,7 @@ IP камеры в начале файла (`CAM_IP = "192.168.0.15"`; было 
 ## 5. Файлы
 
 - `cad/bioscan_esp32cam_stand.scad` — общий исходник всех деталей (OpenSCAD, параметрический; `part=` выбирает деталь).
-- `cad/stl/` — актуальные детали: `box` (v3), `lid_95`, `diffuser` (110×110), `column`, `slider_sd2`, `camtest_sd2`, `dht`, `clip`, `antenna_mount`.
+- `cad/stl/` — актуальные детали: `box` (v3), `lid_95`, `diffuser` (110×110), `column`, `slider_sd2`, `camtest_sd2`, `dht`, `clip`, `antenna_mount`, `powerbox` + `powerlid` (v11, 2026-12-11: корпус BEC + MOSFET на полке бокса; печать не подтверждена).
 - `firmware/bioscan_cam.ino`, `firmware/bioscan.cfg` (образец для карты).
 - `scripts/bioscan_tool.py`, `scripts/analyze.py`.
 - Атрибуция в .scad: AndyGadget (Thingiverse 5027224, CC BY), PBCharlie (MakerWorld 3497749, CC BY-NC).
