@@ -22,7 +22,7 @@
       /log                download /log.csv
 
   SD card is used in 1-bit mode: then GPIO4 (flash LED) is free and is kept OFF.
-  Backlight: relay or MOSFET module on GPIO13 (light_pin). On only for photos, live video
+  Backlight: MOSFET module on GPIO12 (light_pin). GPIO13 does not work with a pull-down module (SD DAT3). On only for photos, live video
   and when switched on from the page (/control?var=light&val=1).
 */
 
@@ -63,8 +63,9 @@ String wifiSsid = "";
 String wifiPass = "";
 int intervalMin = 30;
 int shotFramesize = FRAMESIZE_UXGA;   // size of the saved photos (live video can be smaller)
-// backlight control (relay or MOSFET module on a free pin; GPIO13 is free in SD 1-bit mode)
-int lightPin = 13;
+// backlight control (relay or MOSFET module on a free pin)
+int lightPin = 12;   // GPIO12: module's pull-down keeps it LOW at boot (required). NOT GPIO13: it is SD DAT3,
+                     // the module's pull-down stops the SD card from starting -> no config, no Wi-Fi
 int lightActiveHigh = 1;      // 1: HIGH = light on (MOSFET module, high-trigger relay); 0: LOW = on
 int lightWarmupMs = 1500;     // light on -> wait -> photo
 bool lightManual = false;     // switched on from the web page
