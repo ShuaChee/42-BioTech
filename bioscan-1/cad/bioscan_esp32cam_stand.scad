@@ -376,13 +376,13 @@ module clip() {
 // ================= assembly preview =================
 // ================= power box (BEC + MOSFET module) =================
 // Sits on the electronics shelf of the box, between the two gussets; the outer part hangs
-// past the shelf edge. Flat bottom: prints open side up with NO supports.
+// past the shelf edge. Flat bottom: prints open side up; the 3 round wall holes need small supports.
 // Local frame: X along the box wall (= along the shelf), Y = away from the box wall,
 // y = 0 is the face touching the box wall. Boards lie flat, long side along Y.
 // All openings (12 V jack, LED wire, camera cable) are in the x = 0 wall; in the
 // assembly the box is turned 180 deg, so that wall faces the column and the box cable hole.
 // MOSFET module: next to the openings wall, on 2 standoffs (its own 2 mm holes, 12 mm apart,
-//   at the PWM/GND end) + a support block under the blue terminal; M2 self-tapping screws
+//   at the PWM/GND end); nothing under the blue terminal (solder joints); M2 self-tapping screws
 //   (pilot 1.6 mm) or the standoff tips melted over with a soldering iron.
 //   Raised 3 mm: the solder joints underneath do not rock the board.
 // BEC: corner stops + double-sided foam tape; optional zip tie lengthwise
@@ -432,12 +432,6 @@ module pb_label(t, size = 4) {
                              halign = "center", valign = "center");
 }
 
-// horizontal hole along +X with a 45-degree pointed top: prints in a wall without supports
-module pb_teardrop_x(d, h) {
-    rotate([90, 0, 90]) linear_extrude(h)
-        hull() { circle(d = d, $fn = 48); translate([0, d/2 * sqrt(2)]) square(0.01, center = true); }
-}
-
 // 4 L-shaped corner stops around a board [L (along Y), W (along X)] at (x0, y0), base at z0
 module pb_pocket(x0, y0, L, W, z0, h) {
     for (sx = [0, 1], sy = [0, 1]) {
@@ -463,21 +457,20 @@ module powerbox() {
         translate([pb_bec_x + pb_bec[1]/2 - 3, pb_brd_y - pb_gap - pb_stop_t - 2.9, -1])
             cube([6, pb_bec[0] + 2*pb_gap + 2*pb_stop_t + 6.2, 2.2]);   // 6 mm bridge, no support needed
         // --- all openings in the x = 0 wall ---
-        translate([-1, pb_fin_depth + 6, pb_floor + 5])   pb_teardrop_x(pb_led_hole, pb_wall + 2);
-        translate([-1, pb_fin_depth + 22, pb_floor + 14]) pb_teardrop_x(pb_cam_hole, pb_wall + 2);
-        translate([-1, pb_jack_y, pb_jack_z])             pb_teardrop_x(pb_jack_hole, pb_wall + 2);
+        translate([-1, pb_fin_depth + 6, pb_floor + 5])   rotate([0, 90, 0]) cylinder(d = pb_led_hole, h = pb_wall + 2, $fn = 48);
+        translate([-1, pb_fin_depth + 22, pb_floor + 14]) rotate([0, 90, 0]) cylinder(d = pb_cam_hole, h = pb_wall + 2, $fn = 48);
+        translate([-1, pb_jack_y, pb_jack_z])             rotate([0, 90, 0]) cylinder(d = pb_jack_hole, h = pb_wall + 2, $fn = 64);
         translate([0.5, pb_fin_depth + 6, pb_floor + 14]) rotate([90, 0, -90]) pb_label("LED", 3.5);
         translate([0.5, pb_fin_depth + 22, pb_floor + 6]) rotate([90, 0, -90]) pb_label("CAM", 3.5);
         translate([0.5, pb_jack_y, pb_out_h - 3.5])       rotate([90, 0, -90]) pb_label("12V", 3.5);
     }
-    // MOSFET: 2 standoffs at the PWM/GND end (box-wall side) + support block under the terminal end
+    // MOSFET: 2 standoffs at the PWM/GND end (box-wall side); the terminal end is free (solder joints)
     for (dx = [-pb_mos_hole_s/2, pb_mos_hole_s/2])
         translate([mos_cx + dx, pb_brd_y + pb_mos_hole_e, pb_floor - 0.01])
             difference() {
                 cylinder(d = pb_standoff_d, h = pb_standoff_h, $fn = 32);
                 translate([0, 0, 0.8]) cylinder(d = pb_pilot_d, h = pb_standoff_h, $fn = 24);
             }
-    translate([mos_cx - 5, pb_brd_y + pb_mos[0] - 6, pb_floor - 0.01]) cube([10, 5, pb_standoff_h]);
     pb_pocket(pb_mos_x, pb_brd_y, pb_mos[0], pb_mos[1], pb_standoff_h, pb_stop_h);
     pb_pocket(pb_bec_x, pb_brd_y, pb_bec[0], pb_bec[1], 0, pb_stop_h);
 }
@@ -527,6 +520,6 @@ if (part == "camtest")
 if (part == "dht")      dht_holder();
 if (part == "clip")     clip();
 if (part == "antenna")  antenna_mount();
-if (part == "powerbox") powerbox();                      // print as is, open side up, no supports
+if (part == "powerbox") powerbox();                      // print as is, open side up; supports only in the 3 wall holes
 if (part == "powerlid") powerlid();                      // print flat plate down
 if (part == "all")      assembly();
