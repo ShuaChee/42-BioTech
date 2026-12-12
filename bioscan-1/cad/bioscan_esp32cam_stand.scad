@@ -375,8 +375,8 @@ module clip() {
 
 // ================= assembly preview =================
 // ================= power box (BEC + MOSFET module) =================
-// Sits on the electronics shelf of the box, between the two gussets; its outer part
-// rests on the table (a foot as thick as the shelf).
+// Sits on the electronics shelf of the box, between the two gussets; the outer part hangs
+// past the shelf edge. Flat bottom: prints open side up with NO supports.
 // Local frame: X along the box wall (= along the shelf), Y = away from the box wall,
 // y = 0 is the face touching the box wall. Boards lie flat, long side along Y.
 // All openings (12 V jack, LED wire, camera cable) are in the x = 0 wall; in the
@@ -387,13 +387,13 @@ module clip() {
 //   Raised 3 mm: the solder joints underneath do not rock the board.
 // BEC: corner stops + double-sided foam tape; optional zip tie lengthwise
 //   (floor slots at both ends + groove under the floor).
-// Box fixing: the shelf gussets hold it sideways, the box wall and the foot hold the rest;
-// a strip of double-sided tape on the shelf keeps it from sliding out.
+// Box fixing: the shelf gussets hold it sideways, the box wall from behind;
+// double-sided tape on the shelf holds it down and keeps it from sliding out.
 // The free end (y > boards) holds the DC jack body and the wire bundle.
 pb_bec         = [35, 24, 6];   // Matek BEC12S-PRO  L x W x H (measured)
 pb_mos         = [34, 16, 14];  // AOD4184 module, H incl. blue terminal (measured)
 pb_mos_hole_s  = 12;            // MOSFET mounting holes: spacing across the board (measured)
-pb_mos_hole_e  = 3;             // hole centre -> PWM/GND end of the board  - MEASURE
+pb_mos_hole_e  = 2;             // hole centre -> PWM/GND end of the board (measured)
 pb_standoff_h  = 3;
 pb_standoff_d  = 4.5;
 pb_pilot_d     = 1.6;           // for M2 self-tapping screw
@@ -432,6 +432,12 @@ module pb_label(t, size = 4) {
                              halign = "center", valign = "center");
 }
 
+// horizontal hole along +X with a 45-degree pointed top: prints in a wall without supports
+module pb_teardrop_x(d, h) {
+    rotate([90, 0, 90]) linear_extrude(h)
+        hull() { circle(d = d, $fn = 48); translate([0, d/2 * sqrt(2)]) square(0.01, center = true); }
+}
+
 // 4 L-shaped corner stops around a board [L (along Y), W (along X)] at (x0, y0), base at z0
 module pb_pocket(x0, y0, L, W, z0, h) {
     for (sx = [0, 1], sy = [0, 1]) {
@@ -449,20 +455,17 @@ module pb_pocket(x0, y0, L, W, z0, h) {
 module powerbox() {
     mos_cx = pb_mos_x + pb_mos[1]/2;
     difference() {
-        union() {
-            cube([pb_out_x, pb_out_y, pb_out_h]);
-            translate([0, shelf_d + 1, -shelf_t]) cube([pb_out_x, pb_out_y - shelf_d - 1, shelf_t + 0.01]);
-        }
+        cube([pb_out_x, pb_out_y, pb_out_h]);
         translate([pb_wall, pb_wall, pb_floor]) cube([pb_in_x, pb_in_y, pb_out_h]);
         // BEC lengthwise tie: slots before and after the board + groove under the floor
         for (y = [pb_brd_y - pb_gap - pb_stop_t - 2.4, pb_brd_y + pb_bec[0] + pb_gap + pb_stop_t + 0.4])
-            translate([pb_bec_x + pb_bec[1]/2 - 2.5, y, -shelf_t - 1]) cube([5, 2, shelf_t + pb_floor + 2]);
-        translate([pb_bec_x + pb_bec[1]/2 - 3, pb_brd_y - pb_gap - pb_stop_t - 2.9, -shelf_t - 1])
-            cube([6, pb_bec[0] + 2*pb_gap + 2*pb_stop_t + 6.2, shelf_t + 2.2]);   // open from below, also through the foot
+            translate([pb_bec_x + pb_bec[1]/2 - 2.5, y, -1]) cube([5, 2, pb_floor + 2]);
+        translate([pb_bec_x + pb_bec[1]/2 - 3, pb_brd_y - pb_gap - pb_stop_t - 2.9, -1])
+            cube([6, pb_bec[0] + 2*pb_gap + 2*pb_stop_t + 6.2, 2.2]);   // 6 mm bridge, no support needed
         // --- all openings in the x = 0 wall ---
-        translate([-1, pb_fin_depth + 6, pb_floor + 5])  rotate([0, 90, 0]) cylinder(d = pb_led_hole, h = pb_wall + 2);
-        translate([-1, pb_fin_depth + 22, pb_floor + 14]) rotate([0, 90, 0]) cylinder(d = pb_cam_hole, h = pb_wall + 2);
-        translate([-1, pb_jack_y, pb_jack_z])            rotate([0, 90, 0]) cylinder(d = pb_jack_hole, h = pb_wall + 2);
+        translate([-1, pb_fin_depth + 6, pb_floor + 5])   pb_teardrop_x(pb_led_hole, pb_wall + 2);
+        translate([-1, pb_fin_depth + 22, pb_floor + 14]) pb_teardrop_x(pb_cam_hole, pb_wall + 2);
+        translate([-1, pb_jack_y, pb_jack_z])             pb_teardrop_x(pb_jack_hole, pb_wall + 2);
         translate([0.5, pb_fin_depth + 6, pb_floor + 14]) rotate([90, 0, -90]) pb_label("LED", 3.5);
         translate([0.5, pb_fin_depth + 22, pb_floor + 6]) rotate([90, 0, -90]) pb_label("CAM", 3.5);
         translate([0.5, pb_jack_y, pb_out_h - 3.5])       rotate([90, 0, -90]) pb_label("12V", 3.5);
@@ -524,6 +527,6 @@ if (part == "camtest")
 if (part == "dht")      dht_holder();
 if (part == "clip")     clip();
 if (part == "antenna")  antenna_mount();
-if (part == "powerbox") powerbox();                      // print as is, open side up
+if (part == "powerbox") powerbox();                      // print as is, open side up, no supports
 if (part == "powerlid") powerlid();                      // print flat plate down
 if (part == "all")      assembly();
