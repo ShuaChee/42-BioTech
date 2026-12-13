@@ -41,6 +41,20 @@ status: active
 Причина пересвета: янтарная среда поглощает синий, автобаланс при калибровке поднял усиление синего; `calibrate` держит среднюю
 яркость, а не максимум по каналам. Обход — цель 170. **TODO:** в `bioscan_tool.py calibrate` ограничивать по самому яркому каналу.
 
+## Настройки камеры во время серии
+Снимок `/status` 2026-12-13 18:47 (прочитан Claude через браузер на ноутбуке, только чтение, ничего не менялось):
+```
+framesize=15 shot_framesize=15 quality=10
+awb=0 awb_gain=1 wb_mode=0          # баланс белого заморожен калибровкой
+aec=0 aec_value=660 agc=0 agc_gain=0 # ручная выдержка 660, усиление 0
+brightness=0 contrast=0 saturation=0 ae_level=0 gainceiling=0
+bpc=1 wpc=1 raw_gma=1 lenc=1 dcw=1 hmirror=0 vflip=0
+interval_min=30 light_pin=12 light_active_high=1 light_warmup_ms=1500
+seq=39 sd_ok=1 sd_free_mb=14755 time_valid=1 rssi=-69
+```
+Регистры усиления цветов после AWB в `/status` не видны — точное повторение баланса белого требует того же `calibrate 170` на той же чашке.
+Ручной `shoot` сдвигает расписание: следующий автокадр через `interval_min` после последнего снимка (next_shot ≈ 18:53:40).
+
 ## Эталон
 `ref_000039.jpg` — первый кадр серии, чашка ещё чистая. Анализ:
 ```
