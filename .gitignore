@@ -3,5 +3,6 @@ scans/
 results/
 debug/
 *.jpg
+!bioscan-1/runs/**/ref_*.jpg
 __pycache__/
 .DS_Store
