@@ -63,7 +63,7 @@ seq=39 sd_ok=1 sd_free_mb=14755 time_valid=1 rssi=-69
 ## Эталон
 `ref_000039.jpg` — первый кадр серии, чашка ещё чистая. Анализ:
 ```
-python analyze.py scans --ref ref_000039.jpg
+python analyze.py scans --ref ref_000039.jpg --first 39   # analyze.py v2: в scans лежат и старые кадры
 ```
 После него ничего не менять: настройки камеры, положение чашки, камеры, рассеивателя.
 

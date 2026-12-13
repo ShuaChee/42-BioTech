@@ -5,7 +5,8 @@
   python bioscan_tool.py status                 all camera settings + photo counter + free space
   python bioscan_tool.py set aec_value 300      change one setting (live, not saved)
   python bioscan_tool.py calibrate [230]        fix white balance, find exposure so the brightest
-                                                part of the dish is ~230 of 255, then save to the card
+                                                COLOUR CHANNEL in the brightest part of the dish is
+                                                ~230 of 255, then save to the card
   python bioscan_tool.py save                   save current settings to /bioscan.cfg on the card
   python bioscan_tool.py shoot                  take a photo to the card now
   python bioscan_tool.py set light 1            backlight on (0 = off)
@@ -38,14 +39,19 @@ def set_var(var, val):
     return get("/control", var=var, val=val).text
 
 
-def frame_luma():
-    img = Image.open(BytesIO(get("/capture").content)).convert("L")
+def frame_rgb():
+    img = Image.open(BytesIO(get("/capture").content)).convert("RGB")
     return np.asarray(img, dtype=float)
 
 
-def bright_level(luma):
-    """Brightness of the brightest part of the picture (the dish), ignoring single hot pixels."""
-    return float(np.percentile(luma, 99.5)), float((luma >= 250).mean() * 100)
+def bright_level(rgb):
+    """Brightness of the brightest part of the picture (the dish) in the brightest colour channel,
+    ignoring single hot pixels, and % of pixels clipped in ANY channel.
+    Per channel, not grey: on amber agar the white balance boosts blue, and a grey target let the
+    blue channel clip on 42 % of the window (2026-12-13, frame 000038)."""
+    level = max(float(np.percentile(rgb[..., i], 99.5)) for i in range(3))
+    clipped = float((rgb >= 250).any(axis=2).mean() * 100)
+    return level, clipped
 
 
 def cmd_calibrate(target=230.0):
@@ -70,7 +76,7 @@ def cmd_calibrate(target=230.0):
         mid = (lo + hi) // 2
         set_var("aec_value", mid)
         time.sleep(0.5)
-        level, clipped = bright_level(frame_luma())
+        level, clipped = bright_level(frame_rgb())
         print(f"   aec_value={mid:5d}  bright={level:6.1f}  clipped={clipped:5.2f}%")
         if best is None or abs(level - target) < abs(best[1] - target):
             best = (mid, level, clipped)

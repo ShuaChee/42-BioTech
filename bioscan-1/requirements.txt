@@ -1,0 +1,10 @@
+# BioScan-1 laptop scripts.  pip install -r requirements.txt
+# Lower bounds only (so it installs on any recent Python). The versions actually used are written
+# into meta.json of every analysis run - that is what makes a result traceable.
+# Tested 2026-12-13 with: Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pillow 13.0.0, matplotlib 3.11.2
+numpy>=1.24
+scipy>=1.10
+pillow>=10.0
+matplotlib>=3.7
+requests>=2.28        # bioscan_tool.py only
+tzdata; sys_platform == "win32"   # time zone database for zoneinfo on Windows
