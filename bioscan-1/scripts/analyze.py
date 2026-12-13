@@ -30,8 +30,10 @@ How it works
      than --min-obj-mm2 are "extra_objects": a possible contamination signal.
      If the colony grows into another object, they become one blob: track = "merged" and a warning.
      From that photo on the colony radius includes the other object and is NOT the colony any more.
-  5. Time: from the camera log (epoch, UTC) when possible; "hours" is always computed from absolute
-     time, so summer/winter time changes do not distort it. Column time_src says where each time
+  5. Time: from the camera log (epoch = UTC seconds) when possible; growth.csv keeps it in column
+     "epoch", "time" is the same moment written for people. "hours" = (epoch - first epoch) / 3600,
+     so summer/winter time changes do not distort it. A time zone is needed only when the log is
+     missing and the time has to be read from the file name (the firmware writes Kyiv local time there). Column time_src says where each time
      came from (log / name / mtime); mtime changes when files are copied - treat it as unreliable.
 
 Needs: pip install -r requirements.txt
@@ -316,7 +318,8 @@ def analyse(folder, ref_path=None, delta=0.12, min_obj_mm2=1.0, first=None, last
             t0 = t0 or t
             row = {
                 "file": p.name,
-                "time": t.astimezone().isoformat(timespec="seconds"),
+                "epoch": int(t.timestamp()),                    # the time itself (UTC seconds)
+                "time": t.astimezone().isoformat(timespec="seconds"),   # for reading only
                 "time_src": t_src,
                 "hours": round((t - t0).total_seconds() / 3600, 3),
                 "coverage_pct": round(100 * growth.sum() / roi.sum(), 3),
@@ -351,7 +354,7 @@ def analyse(folder, ref_path=None, delta=0.12, min_obj_mm2=1.0, first=None, last
     if len(srcs) > 1:
         warn(f"mixed time sources in one series: {sorted(srcs)}")
 
-    fields = ["file", "time", "time_src", "hours", "coverage_pct", "colony_area_mm2", "colony_radius_mm",
+    fields = ["file", "epoch", "time", "time_src", "hours", "coverage_pct", "colony_area_mm2", "colony_radius_mm",
               "colony_x_mm", "colony_y_mm", "track", "objects", "extra_objects", "agar_level",
               "ring_level", "agar_src", "window_shift_px", "status"]
     with open(res_dir / "growth.csv", "w", newline="") as f:
